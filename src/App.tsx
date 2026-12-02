@@ -27,8 +27,8 @@ export default function App() {
     player.onError = (message) => notify(message, { kind: "error" });
     player.onYouTubeDuration = setYouTubeDuration;
     return () => {
-      player.onError = () => { };
-      player.onYouTubeDuration = () => { };
+      player.onError = () => {};
+      player.onYouTubeDuration = () => {};
     };
   }, [notify, setYouTubeDuration]);
 

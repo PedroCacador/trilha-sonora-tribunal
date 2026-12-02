@@ -47,8 +47,8 @@ function makeSlot(): Slot {
 
 class Player {
   readonly sfx = new SfxBoard();
-  onError: (message: string) => void = () => { };
-  onYouTubeDuration: (id: string, duration: number) => void = () => { };
+  onError: (message: string) => void = () => {};
+  onYouTubeDuration: (id: string, duration: number) => void = () => {};
 
   private slots: [Slot, Slot] = [makeSlot(), makeSlot()];
   private engine: { ctx: AudioContext; master: GainNode; analyser: AnalyserNode } | null = null;
@@ -421,63 +421,63 @@ class Player {
     });
   }
 
-  async crossfadeTo(track: Track, mode: Transition = this.transition): Promise < void> {
-      void this.eng.ctx.resume();
-      const wasYouTube = this.activeSource === "youtube" && this.yt.playing;
-      this.cancel();
-      const token = this.token;
-      const outgoing = this.cur;
-      const incoming = this.other;
-      const previousId = this.currentId;
-      const previousSource = this.activeSource;
-      const hasLocalCurrent =
-        !wasYouTube && previousId !== null && outgoing.trackId !== null && !outgoing.el.paused;
-      const smooth = (hasLocalCurrent || wasYouTube) && mode !== "cut" && this.fadeMs > 0;
+  async crossfadeTo(track: Track, mode: Transition = this.transition): Promise<void> {
+    void this.eng.ctx.resume();
+    const wasYouTube = this.activeSource === "youtube" && this.yt.playing;
+    this.cancel();
+    const token = this.token;
+    const outgoing = this.cur;
+    const incoming = this.other;
+    const previousId = this.currentId;
+    const previousSource = this.activeSource;
+    const hasLocalCurrent =
+      !wasYouTube && previousId !== null && outgoing.trackId !== null && !outgoing.el.paused;
+    const smooth = (hasLocalCurrent || wasYouTube) && mode !== "cut" && this.fadeMs > 0;
 
-      this.activeSource = "local";
-      this.currentId = track.id;
-      this.queuedId = null;
-      this.isFading = smooth;
+    this.activeSource = "local";
+    this.currentId = track.id;
+    this.queuedId = null;
+    this.isFading = smooth;
 
-      const fail = () => {
-        if (token !== this.token) return;
-        this.isFading = false;
-        this.currentId = previousId;
-        this.activeSource = previousSource;
-        if (hasLocalCurrent) {
-          const { fade } = this.nodesOf(this.cur);
-          this.ramp(fade.gain, curveFrom(fade.gain.value, 1), RESTORE_MS);
-        }
-        this.release(incoming);
-        this.onError("Não foi possível reproduzir esta faixa.");
-        this.emit();
-      };
-
-      if(wasYouTube) {
-        if (!smooth) {
-          this.yt.stopImmediate();
-          await this.startDirect(track, token, fail);
-        } else if (mode === "sequential" || mode === "gap") {
-          const half = this.fadeMs / 2;
-          const gap = mode === "gap" ? GAP_MS : 0;
-          this.yt.fadeOutAndStop(half);
-          this.emit();
-          this.later(half + gap, async () => {
-            if (token !== this.token) return;
-            await this.fadeInDirect(track, half, token, fail);
-          });
-        } else {
-          this.yt.fadeOutAndStop(this.fadeMs);
-          await this.fadeInDirect(track, this.fadeMs, token, fail);
-        }
-        return;
+    const fail = () => {
+      if (token !== this.token) return;
+      this.isFading = false;
+      this.currentId = previousId;
+      this.activeSource = previousSource;
+      if (hasLocalCurrent) {
+        const { fade } = this.nodesOf(this.cur);
+        this.ramp(fade.gain, curveFrom(fade.gain.value, 1), RESTORE_MS);
       }
+      this.release(incoming);
+      this.onError("Não foi possível reproduzir esta faixa.");
+      this.emit();
+    };
+
+    if (wasYouTube) {
+      if (!smooth) {
+        this.yt.stopImmediate();
+        await this.startDirect(track, token, fail);
+      } else if (mode === "sequential" || mode === "gap") {
+        const half = this.fadeMs / 2;
+        const gap = mode === "gap" ? GAP_MS : 0;
+        this.yt.fadeOutAndStop(half);
+        this.emit();
+        this.later(half + gap, async () => {
+          if (token !== this.token) return;
+          await this.fadeInDirect(track, half, token, fail);
+        });
+      } else {
+        this.yt.fadeOutAndStop(this.fadeMs);
+        await this.fadeInDirect(track, this.fadeMs, token, fail);
+      }
+      return;
+    }
 
     this.yt.stopImmediate();
 
-      if(!smooth) {
-        await this.startDirect(track, token, fail);
-      } else if(mode === "sequential" || mode === "gap") {
+    if (!smooth) {
+      await this.startDirect(track, token, fail);
+    } else if (mode === "sequential" || mode === "gap") {
       this.sequential(track, mode, token, outgoing, incoming, fail);
     } else {
       await this.overlap(track, mode, token, outgoing, incoming, fail);
